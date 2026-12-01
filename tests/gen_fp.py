@@ -105,6 +105,8 @@ WORDS = 16
 
 
 def gen_val(rng):
+    if rng.random() < 0.5:
+        return f"0x{rng.getrandbits(32):08x}"
     return rng.choice(RV_VALUES)
 
 
@@ -129,7 +131,9 @@ def gen_instruction(rng, last):
         last["x"] = rd
         return f"frflags x{rd}"
     if r < 0.15:
-        return "fsflagsi 0"
+        rd = rng.choice(X_REGS)
+        last["x"] = rd
+        return f"fsflagsi x{rd}, 0"
     op, dst, srcs, rm = rng.choice(OP_LIST)
     if srcs == "mem":
         off = rng.randrange(WORDS) * 4
