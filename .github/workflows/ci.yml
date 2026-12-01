@@ -212,6 +212,8 @@ jobs:
         run: python3 tests/cosim.py --vec --stall --irq --rand 100 "$RAND_SEED"
       - name: Randomized co-sim regression (500 programs)
         run: python3 tests/cosim.py --stall --irq --rand 500 "$RAND_SEED"
+      - name: Random float programs (200 programs)
+        run: python3 tests/gen_fp.py --count 200 --seed "$RAND_SEED"
       - name: Generated RVV test sweep
         run: |
           ./fetch.sh git https://github.com/chipsalliance/riscv-vector-tests.git build/rvv-gen f76bff121dce91b6b23e1d37be77a5e44af914c3

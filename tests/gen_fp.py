@@ -197,18 +197,32 @@ def clean(name):
             os.remove(path)
 
 
-def signature(line):
-    # shrink only while the same register diverges - no drift to a different bug
-    words = line.split()
-    return words[1] if len(words) > 1 else line
+def writes_f(line):
+    op, *args = line.replace(",", " ").split()
+    dst = {o: d for o, d, _, _ in OP_LIST}.get(op)
+    return args[0] if dst == "f" else None
+
+
+def signature(out, body):
+    # shrink only while the same instruction diverges - no drift to a different bug
+    first = out.split("\n")[0].split()
+    if len(first) >= 4 and first[2] == "write":
+        # write 0 is the seed
+        writes = [b for b in body if writes_f(b) == first[1]]
+        k = int(first[3])
+        return writes[k - 1] if 0 < k <= len(writes) else first[1]
+    for line in out.split("\n"):
+        if "at time" in line and "pc=" in line:
+            return line.split("pc=")[1].split(None, 1)[1]
+    return first[1] if len(first) > 1 else out
 
 
 def shrink_fail(name, seed_lines, body, line):
-    sig = signature(line)
+    sig = signature(line, body)
 
     def still_fails(b):
         ok, out = run(name + "_try", render(seed_lines, b))
-        return not ok and signature(out) == sig
+        return not ok and signature(out, b) == sig
 
     small = shrink(body, still_fails)
     clean(name + "_try")
