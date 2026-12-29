@@ -2,7 +2,7 @@
 
 module pmu_tb ();
 
-  localparam int MinChecks = 11;
+  localparam int MinChecks = 8;
 
   int checks;
   int errors;
@@ -59,16 +59,14 @@ module pmu_bench #(
 
   localparam int Xlen = arch_pkg::XLEN;
   localparam int ClkFreqHz = CLK_FREQ_HZ;
-  localparam int TagW = $bits(arch_pkg::PmuTag);
-  localparam int WordBytes = Xlen / 8;
-  localparam logic [Xlen-1:0] PmuBase = {arch_pkg::PmuTag, (Xlen - TagW)'(0)};
+  localparam int OffW = arch_pkg::PmuOffW;
 
   int checks = 0;
   int errors = 0;
   int max_errors = 0;
   logic done = 1'b0;
 
-  logic [Xlen-1:0] addr;
+  logic [OffW-1:0] off;
   logic [Xlen-1:0] rdata;
   logic [Xlen-1:0] ic_hits;
   logic [Xlen-1:0] ic_misses;
@@ -79,7 +77,7 @@ module pmu_bench #(
       .XLEN(Xlen),
       .CLK_FREQ_HZ(ClkFreqHz)
   ) dut (
-      .addr     (addr),
+      .off      (off),
       .rdata    (rdata),
       .ic_hits  (ic_hits),
       .ic_misses(ic_misses),
@@ -97,7 +95,7 @@ module pmu_bench #(
   endtask  // Automatic
 
   task automatic do_reset();
-    addr = PmuBase;
+    off = '0;
     set_counters(Xlen'('h1111_1111), Xlen'('h2222_2222), Xlen'('h3333_3333), Xlen'('h4444_4444));
   endtask  // Automatic
 
@@ -109,36 +107,26 @@ module pmu_bench #(
     dc_misses = dm;
   endtask  // Automatic
 
-  function automatic logic [Xlen-1:0] reg_addr(input int index, input int offset);
-    return PmuBase + Xlen'(index * WordBytes + offset);
-  endfunction
-
-  task automatic read_check(input string name, input logic [Xlen-1:0] a,
+  task automatic read_check(input string name, input logic [OffW-1:0] o,
                             input logic [Xlen-1:0] exp);
-    addr = a;
+    off = o;
     #1;
     check(name, rdata, exp);
   endtask  // Automatic
 
   task automatic check_map();
-    read_check("ic_hits", reg_addr(0, 0), ic_hits);
-    read_check("ic_misses", reg_addr(1, 0), ic_misses);
-    read_check("dc_hits", reg_addr(2, 0), dc_hits);
-    read_check("dc_misses", reg_addr(3, 0), dc_misses);
-    read_check("clk_hz", reg_addr(4, 0), Xlen'(ClkFreqHz));
-    read_check("reserved_reads_zero", reg_addr(5, 0), '0);
-  endtask  // Automatic
-
-  task automatic check_decode();
-    read_check("byte_offset_ignored", reg_addr(0, 1), ic_hits);
-    read_check("clk_hz_byte_offset", reg_addr(4, 2), Xlen'(ClkFreqHz));
-    read_check("upper_addr_ignored", reg_addr(65, 0), ic_misses);
+    read_check("ic_hits", OffW'(0), ic_hits);
+    read_check("ic_misses", OffW'(1), ic_misses);
+    read_check("dc_hits", OffW'(2), dc_hits);
+    read_check("dc_misses", OffW'(3), dc_misses);
+    read_check("clk_hz", OffW'(4), Xlen'(ClkFreqHz));
+    read_check("reserved_reads_zero", OffW'(5), '0);
   endtask  // Automatic
 
   task automatic check_update();
     set_counters(Xlen'('hAAAA_AAAA), ic_misses, dc_hits, Xlen'('hBBBB_BBBB));
-    read_check("ic_hits_updated", reg_addr(0, 0), Xlen'('hAAAA_AAAA));
-    read_check("dc_misses_updated", reg_addr(3, 0), Xlen'('hBBBB_BBBB));
+    read_check("ic_hits_updated", OffW'(0), Xlen'('hAAAA_AAAA));
+    read_check("dc_misses_updated", OffW'(3), Xlen'('hBBBB_BBBB));
   endtask  // Automatic
 
   initial void'($value$plusargs("max_errors=%d", max_errors));
@@ -146,7 +134,6 @@ module pmu_bench #(
   initial begin
     do_reset();
     check_map();
-    check_decode();
     check_update();
     done = 1'b1;
   end
