@@ -51,6 +51,7 @@ package arch_pkg;
   parameter int SimMemWords = 64;
   parameter int PorW = 4;
   parameter int PeriphTagW = $bits(ClintTag);
+  parameter int PmuOffW = 3;
   parameter int CoreClkHz = BoardClkHz / ClkDiv;
   parameter int UartDataBits = 8;
 

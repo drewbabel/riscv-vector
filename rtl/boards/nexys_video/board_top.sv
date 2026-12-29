@@ -278,7 +278,7 @@ module board_top
       .XLEN(XLEN),
       .CLK_FREQ_HZ(CoreClkHz)
   ) pmu_inst (
-      .addr     (mem_addr),
+      .off      (mem_addr[WordLsb+:arch_pkg::PmuOffW]),
       .rdata    (pmu_rdata),
       .ic_hits  (ic_hits),
       .ic_misses(ic_misses),
