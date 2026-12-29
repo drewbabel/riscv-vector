@@ -1,10 +1,11 @@
 `default_nettype none
 
 module pmu #(
-    parameter int XLEN = arch_pkg::XLEN,
-    parameter int CLK_FREQ_HZ = arch_pkg::BoardClkHz / arch_pkg::ClkDiv
+    parameter  int XLEN        = arch_pkg::XLEN,
+    parameter  int CLK_FREQ_HZ = arch_pkg::BoardClkHz / arch_pkg::ClkDiv,
+    localparam int OffW        = arch_pkg::PmuOffW
 ) (
-    input  wire  [XLEN-1:0] addr,
+    input  wire  [OffW-1:0] off,
     output logic [XLEN-1:0] rdata,
 
     input wire [XLEN-1:0] ic_hits,
@@ -20,13 +21,13 @@ module pmu #(
   localparam logic [XLEN-1:0] ClkHz = XLEN'(CLK_FREQ_HZ);
 
   always_comb begin
-    case (addr[4:2])
-      3'd0: rdata = ic_hits;
-      3'd1: rdata = ic_misses;
-      3'd2: rdata = dc_hits;
-      3'd3: rdata = dc_misses;
-      3'd4: rdata = ClkHz;
-      default: rdata = '0;
+    case (off)
+      OffW'(0): rdata = ic_hits;
+      OffW'(1): rdata = ic_misses;
+      OffW'(2): rdata = dc_hits;
+      OffW'(3): rdata = dc_misses;
+      OffW'(4): rdata = ClkHz;
+      default:  rdata = '0;
     endcase
   end
 

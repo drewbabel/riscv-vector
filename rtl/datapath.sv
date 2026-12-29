@@ -1004,7 +1004,6 @@ module datapath
 
   assign vec_issue_ok = commit_ready;
 
-  /* verilator lint_off PINCONNECTEMPTY */
   vec_unit #(
       .XLEN     (XLEN),
       .VLEN     (VLEN),
@@ -1057,7 +1056,6 @@ module datapath
       .load_pending  (vec_load_pending),
       .store_pending (vec_store_pending)
   );
-  /* verilator lint_on PINCONNECTEMPTY */
 
 `ifdef RISCV_FORMAL
   logic [        7:0] csr_vtype_bits;
